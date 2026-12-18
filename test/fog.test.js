@@ -130,12 +130,11 @@ function fakeCanvas() {
   return { getContext: () => ctx, width: 0, height: 0, fills, calls };
 }
 
-function fakePage(t, { reduced = false } = {}) {
+function fakePage(t) {
   const made = [];
   globalThis.document = { createElement: () => (made.push(fakeCanvas()), made[made.length - 1]) };
-  globalThis.window = { matchMedia: () => ({ matches: reduced }) };
   globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
-  t.after(() => ['document', 'window', 'getComputedStyle'].forEach((key) => delete globalThis[key]));
+  t.after(() => ['document', 'getComputedStyle'].forEach((key) => delete globalThis[key]));
   return made;
 }
 
@@ -156,7 +155,7 @@ const fogLayer = (made, width) => made.find((c) => c.width === Math.ceil(width /
 
 // The fills of the fog layer in one frame, drawn by the real renderer.
 function fogFrames(t, { reduced, width = 900, height = 500, times }) {
-  const made = fakePage(t, { reduced });
+  const made = fakePage(t);
   let now = 0;
   t.mock.method(performance, 'now', () => now * 1000);
   const { state } = demo();
@@ -164,7 +163,7 @@ function fogFrames(t, { reduced, width = 900, height = 500, times }) {
   return times.map((time) => {
     now = time;
     for (const c of made) c.fills.length = 0;
-    renderer.draw(state);
+    renderer.draw(state, reduced);
     return [...fogLayer(made, width).fills];
   });
 }

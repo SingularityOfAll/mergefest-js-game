@@ -113,9 +113,17 @@ class CrossToTheMess extends HTMLElement {
     view.pauseButton.addEventListener('click', () => game.pause());
 
     const renderer = createRenderer(view.canvas);
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let still = motion?.matches ?? false;
+    const onMotionChange = (event) => {
+      still = event.matches;
+      // Paused games have no animation frame scheduled.
+      renderer.draw(game.state, still);
+    };
+    motion?.addEventListener?.('change', onMotionChange);
     const unfit = fitCanvas(view.canvas, (size) => {
       renderer.resize(size);
-      renderer.draw(game.state);
+      renderer.draw(game.state, still);
     });
 
     const input = {
@@ -149,7 +157,7 @@ class CrossToTheMess extends HTMLElement {
       },
       draw: () => {
         if (game.state.banner) renderer.setKeepOut(view.keepOutRects());
-        renderer.draw(game.state);
+        renderer.draw(game.state, still);
         view.hud(game.state);
       },
     });
@@ -201,6 +209,7 @@ class CrossToTheMess extends HTMLElement {
       loop.stop();
       unbind?.();
       unfit();
+      motion?.removeEventListener?.('change', onMotionChange);
       announcer.stop();
       view.destroy();
       synth.suspend();

@@ -1,4 +1,4 @@
-import { COLS, ROWS, WIN_PAUSE } from './game/config.js';
+import { COLS, ROWS, SAFE_TIME, WIN_PAUSE } from './game/config.js';
 import { playerPosition, rushMeter } from './game/game.js';
 import { drawSnack, drawKnocked, drawFx, drawBanner, drawRush } from './sprites/effects.js';
 import { isBlocked } from './game/level.js';
@@ -39,7 +39,6 @@ export function createRenderer(canvas) {
   let keepOut = [];
   let drawDark = null;
   let drawFog = null;
-  const still = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // Runs `draw` with tile units: (0, 0) at (x, y) tiles, one tile = 1.
   function inTiles(ctx, T, x, y, flip, draw) {
@@ -109,7 +108,7 @@ export function createRenderer(canvas) {
     ctx.drawImage(image, -w / 2, -h / 2, w, h);
   }
 
-  function draw(state) {
+  function draw(state, still = false) {
     if (!size.width) return;
     const T = Math.max(size.width / COLS, MIN_TILE);
     const viewCols = size.width / T;
@@ -185,13 +184,20 @@ export function createRenderer(canvas) {
       }
       const h = state.hurtAt;
       if (h) {
-        inTiles(ctx, T, h.col + 0.5, h.row + 0.5, false, () => drawKnocked(ctx, h.face, now - knock.start));
+        inTiles(ctx, T, h.col + 0.5, h.row + 0.5, false, () => drawKnocked(ctx, h.face, now - knock.start, still));
       } else {
         const blink = !still && state.safe > 0 && Math.floor(state.safe * 10) % 2 === 1;
         const arc = p.slide ? 0 : Math.sin(p.hop * Math.PI); // feet stay down in a slide
         if (!blink) {
           inTiles(ctx, T, px, py, false, () => {
-            if (still && state.safe > 0) ctx.globalAlpha = 0.5;
+            if (still && state.safe > 0) {
+              // Show the remaining protection without blinking.
+              ctx.fillStyle = '#172338';
+              ctx.fillRect(-0.39, -0.82, 0.78, 0.14);
+              ctx.fillStyle = '#80ffde';
+              ctx.fillRect(-0.36, -0.79, 0.72 * state.safe / SAFE_TIME, 0.08);
+              ctx.globalAlpha = 0.5;
+            }
             ctx.scale(1 - 0.1 * arc, 1 + 0.14 * arc); // stretch mid-hop
             drawStudent(ctx, p.face, arc * 0.16);
           });

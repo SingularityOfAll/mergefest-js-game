@@ -85,15 +85,15 @@ export function drawSnack(ctx, kind, t) {
 
 // The student knocked flat after a hit, with stars going round their head.
 // `age` is seconds since the hit.
-export function drawKnocked(ctx, face, age) {
-  const squash = Math.min(1, age / 0.08);
+export function drawKnocked(ctx, face, age, still) {
+  const squash = still ? 1 : Math.min(1, age / 0.08);
   ctx.save();
-  ctx.rotate(Math.sin(age * 30) * 0.15 * Math.max(0, 1 - age * 4));
+  if (!still) ctx.rotate(Math.sin(age * 30) * 0.15 * Math.max(0, 1 - age * 4));
   ctx.scale(1 + 0.35 * squash, 1 - 0.55 * squash);
   drawStudent(ctx, face, 0);
   ctx.restore();
   for (let i = 0; i < 3; i++) {
-    const a = age * 7 + (i * Math.PI * 2) / 3;
+    const a = (still ? 0 : age * 7) + (i * Math.PI * 2) / 3;
     star(ctx, Math.cos(a) * 0.3, -0.3 + Math.sin(a) * 0.09, 0.08, i % 2 ? '#ffd36b' : '#fff3c4');
   }
 }
